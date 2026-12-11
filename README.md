@@ -70,12 +70,12 @@ Ou, em linguagem natural: *"Use a skill workflow: preciso refatorar o módulo de
 4. **Execução:**
    - **A e B:** um subagente com o modelo escolhido faz a tarefa, roda typecheck e testes e devolve um resumo. Não faz commit.
    - **C:**
-     1. **Plano:** um interrogatório com **uma pergunta por vez**, cada uma com uma recomendação. Responda com a sua escolha ou "ok" para seguir a recomendação. Termina quando você aprovar o plano de implementação.
-     2. **Issues:** a skill `to-tickets` escreve uma issue por fatia em `issues/`, seguindo o `issues/README.md` do projeto se houver um.
-     3. **Implementação:** um subagente Sonnet por issue desbloqueada, com **um commit por issue**.
-     4. **Revisão:** um subagente Opus com a skill `code-review`. O que ele apontar como bloqueante volta para um Sonnet corrigir.
+     1. **Plano (Opus):** um interrogatório com **uma pergunta por vez**, cada uma com uma recomendação. Responda com a sua escolha ou "ok" para seguir a recomendação. Termina quando você aprovar o plano de implementação.
+     2. **Issues (Opus):** a skill `to-tickets` propõe a quebra, você aprova e ela escreve uma issue por fatia em `issues/`, seguindo o `issues/README.md` do projeto se houver um.
+     3. **Implementação (Sonnet):** um subagente por issue desbloqueada, com **um commit por issue**.
+     4. **Revisão (Opus):** um subagente com a skill `code-review`. O que ele apontar como bloqueante volta para um Sonnet corrigir.
 
-> O fluxo C conversa com você no plano e nas issues, então a sessão principal precisa estar em **Opus**. Se não estiver, a skill pede para você trocar.
+> Você não precisa trocar o modelo da sessão. A sessão principal só orquestra: cada etapa roda num subagente com o modelo certo, e a sessão repassa as perguntas e respostas entre você e o subagente. As decisões e o plano ficam em `.workflow/<funcionalidade>/`, fora do git.
 
 ### Exemplos
 

@@ -74,27 +74,31 @@ Quando ele terminar, repasse o resumo ao usuário. Não faça commit no fluxo di
 
 ### Fluxo C
 
-O plano e as issues são **conversas com o usuário** e precisam rodar nesta sessão com Opus. Se a sessão não estiver em Opus, peça ao usuário para trocar o modelo antes de continuar.
+Esta sessão é o **orquestrador**, com qualquer modelo. O trabalho de cada etapa vai para um subagente com o modelo da etapa; nunca peça ao usuário para trocar o modelo da sessão. Subagentes não falam com o usuário, então nas etapas com conversa o orquestrador é o **mensageiro**: mostra ao usuário, palavra por palavra, o que o subagente devolveu, e leva a resposta de volta.
 
-1. **Plano:** faça um interrogatório implacável até chegar a um entendimento comum com o usuário. Este passo tem formato próprio e substitui o da skill `grilling` (não a carregue aqui, porque ela pergunta em lotes):
-   - Mapeie uma **árvore de decisões**: cada decisão abre as decisões que dependem dela. Mantenha essa árvore só para você.
-   - **Uma pergunta por mensagem.** Escolha a decisão mais fundamental que ainda está em aberto, pergunte e encerre a mensagem. Espere a resposta antes de escrever a próxima pergunta. Cada resposta muda a árvore, então decida a próxima pergunta só depois de ler a resposta.
-   - Formato de cada mensagem:
+Guarde o estado da funcionalidade em `.workflow/<slug>/` na raiz do repositório: `decisoes.md` (perguntas e respostas, em ordem) e `plano.md`. Com esses arquivos, cada chamada a um subagente recomeça de onde parou. Na primeira vez, adicione `.workflow/` ao `.git/info/exclude` para a pasta não entrar nos commits.
 
-     ```
-     ❓ **Pergunta N: <título>**
-     <contexto curto do que você viu no código e a pergunta; opções numeradas quando houver>
+1. **Plano (Opus).** Repita este ciclo até o plano ficar pronto:
+   1. Chame um subagente `general` com **Opus**. Se o harness permitir continuar um subagente (por exemplo, `sessionID` no OpenCode), continue o mesmo; se não, abra um novo. O prompt leva o pedido original, o resultado do reconhecimento, o caminho de `decisoes.md` e as instruções do **planejador** abaixo.
+   2. Mostre ao usuário a mensagem que o planejador devolveu, sem resumir nem acrescentar perguntas, e encerre a sua mensagem.
+   3. Quando o usuário responder, acrescente a pergunta e a resposta em `decisoes.md` e volte ao passo 1.
 
-     💡 **Recomendo:** <sua recomendação e o motivo em uma linha>
+   Instruções do planejador (passe no prompt):
+   > Você conduz um interrogatório implacável para chegar a um plano de implementação com o usuário. Leia `decisoes.md` e o código que precisar. Mapeie uma árvore de decisões: cada decisão abre as que dependem dela. **Fatos** você descobre no código; **decisões** são do usuário, mesmo quando o código sugere a resposta. Devolva **uma única pergunta**: a decisão mais fundamental ainda em aberto. Use este formato e não escreva mais nada:
+   >
+   > ```
+   > ❓ **Pergunta N: <título>**
+   > <contexto curto do que você viu no código e a pergunta; opções numeradas quando houver>
+   >
+   > 💡 **Recomendo:** <sua recomendação e o motivo em uma linha>
+   >
+   > Responda com a sua escolha, ou "ok" para seguir a recomendação.
+   > ```
+   >
+   > A cada 5 respostas em `decisoes.md`, comece a mensagem com um resumo de uma linha por decisão já tomada. Quando todos os ramos da árvore tiverem sido percorridos, sem nada assumido em silêncio, escreva o plano completo em `plano.md` e devolva `PLANO PRONTO` seguido de um resumo do plano.
 
-     Responda com a sua escolha, ou "ok" para seguir a recomendação.
-     ```
-   - Escreva a pergunta como mensagem de texto. A ferramenta de perguntas com opções fica só para a confirmação da seção 3.
-   - **Fatos** são trabalho seu: o que der para descobrir no código, descubra (com um subagente `explore`, se for longo) em vez de perguntar. **Decisões** são do usuário: cada decisão de design vira uma pergunta, mesmo quando o código sugere a resposta.
-   - A cada 5 perguntas, ou quando o usuário pedir, mostre um resumo curto das decisões tomadas até ali.
-
-   O passo termina quando todos os ramos da árvore tiverem sido percorridos, sem nada assumido em silêncio. Então mostre o plano de implementação completo e espere o usuário aprová-lo.
-2. **Issues:** carregue a skill `to-tickets` e publique em `issues/`. Se o repositório tiver `issues/README.md`, ele manda no formato (numeração, frontmatter, labels, `blocked_by`) e prevalece sobre o template da skill. O passo termina quando os arquivos estiverem escritos e o usuário tiver aprovado a quebra.
+   O passo termina quando o usuário aprovar o plano. Pedidos de ajuste voltam ao planejador como uma resposta a mais em `decisoes.md`.
+2. **Issues (Opus).** Chame um subagente `general` com **Opus** que carregue a skill `to-tickets` com `plano.md` como fonte. Se o repositório tiver `issues/README.md`, ele manda no formato (numeração, frontmatter, labels, `blocked_by`) e prevalece sobre o template da skill. Na primeira chamada, o subagente devolve só a quebra proposta (título, bloqueadores e o que cada issue entrega), sem escrever arquivos. Mostre a quebra ao usuário. Os ajustes voltam ao mesmo subagente até o usuário aprovar. Depois disso, o subagente escreve os arquivos em `issues/`. O passo termina quando os arquivos estiverem escritos.
 3. **Implementação:** trabalhe a **fronteira**, ou seja, as issues abertas cujos bloqueadores já estão fechados (use o script de fronteira do repositório, se houver). Para cada issue, dispare um subagente `general` com **Sonnet**, um por issue:
    - O prompt leva o caminho da issue, a ordem de ler a issue e o mapa/spec que ela cita, as regras do `CLAUDE.md`, e a instrução de preencher o `assignee` ao começar.
    - Ao terminar, o subagente marca os critérios de aceite, muda o `status` para `closed`, registra as decisões tomadas pelo caminho e faz **um commit por issue**, adicionando só os arquivos dela (`git add <caminhos>` e nunca `git add -A`), com uma mensagem que cite o número da issue.
