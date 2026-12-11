@@ -76,7 +76,14 @@ Quando ele terminar, repasse o resumo ao usuário. Não faça commit no fluxo di
 
 O plano e as issues são **conversas com o usuário** e precisam rodar nesta sessão com Opus. Se a sessão não estiver em Opus, peça ao usuário para trocar o modelo antes de continuar.
 
-1. **Plano:** carregue a skill `grilling` e faça o interrogatório a partir dos requisitos e do reconhecimento. O passo termina quando o usuário aprovar o plano de implementação.
+1. **Plano:** chame a ferramenta de skill com `grilling` e entregue o interrogatório a ela. A partir daqui, a `grilling` é quem manda no formato:
+   - Cada rodada traz só a **fronteira** da árvore de decisões, ou seja, as perguntas cujos pré-requisitos já foram respondidos. Uma pergunta que depende de outra ainda em aberto fica para uma rodada seguinte.
+   - As perguntas vão em texto no chat, no formato ❓ **Qn** / ➡️ recomendação definido pela `grilling`. Depois de cada rodada, espere as respostas antes de recalcular a fronteira.
+   - Escreva as perguntas como mensagem. A ferramenta de perguntas com opções fica só para a confirmação da seção 3.
+   - O reconhecimento serve de **contexto** para as perguntas. Cada decisão de design continua sendo uma pergunta ao usuário, mesmo quando o código sugere uma resposta.
+   - Se a skill `grilling` não carregar, pare e peça ao usuário para instalá-la (`npx skills add mattpocock/skills --skill grilling -g`).
+
+   O passo termina quando a fronteira estiver vazia e o usuário aprovar o plano de implementação.
 2. **Issues:** carregue a skill `to-tickets` e publique em `issues/`. Se o repositório tiver `issues/README.md`, ele manda no formato (numeração, frontmatter, labels, `blocked_by`) e prevalece sobre o template da skill. O passo termina quando os arquivos estiverem escritos e o usuário tiver aprovado a quebra.
 3. **Implementação:** trabalhe a **fronteira**, ou seja, as issues abertas cujos bloqueadores já estão fechados (use o script de fronteira do repositório, se houver). Para cada issue, dispare um subagente `general` com **Sonnet**, um por issue:
    - O prompt leva o caminho da issue, a ordem de ler a issue e o mapa/spec que ela cita, as regras do `CLAUDE.md`, e a instrução de preencher o `assignee` ao começar.
