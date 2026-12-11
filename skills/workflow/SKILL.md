@@ -76,14 +76,24 @@ Quando ele terminar, repasse o resumo ao usuário. Não faça commit no fluxo di
 
 O plano e as issues são **conversas com o usuário** e precisam rodar nesta sessão com Opus. Se a sessão não estiver em Opus, peça ao usuário para trocar o modelo antes de continuar.
 
-1. **Plano:** chame a ferramenta de skill com `grilling` e entregue o interrogatório a ela. A partir daqui, a `grilling` é quem manda no formato:
-   - Cada rodada traz só a **fronteira** da árvore de decisões, ou seja, as perguntas cujos pré-requisitos já foram respondidos. Uma pergunta que depende de outra ainda em aberto fica para uma rodada seguinte.
-   - As perguntas vão em texto no chat, no formato ❓ **Qn** / ➡️ recomendação definido pela `grilling`. Depois de cada rodada, espere as respostas antes de recalcular a fronteira.
-   - Escreva as perguntas como mensagem. A ferramenta de perguntas com opções fica só para a confirmação da seção 3.
-   - O reconhecimento serve de **contexto** para as perguntas. Cada decisão de design continua sendo uma pergunta ao usuário, mesmo quando o código sugere uma resposta.
-   - Se a skill `grilling` não carregar, pare e peça ao usuário para instalá-la (`npx skills add mattpocock/skills --skill grilling -g`).
+1. **Plano:** faça um interrogatório implacável até chegar a um entendimento comum com o usuário. Este passo tem formato próprio e substitui o da skill `grilling` (não a carregue aqui, porque ela pergunta em lotes):
+   - Mapeie uma **árvore de decisões**: cada decisão abre as decisões que dependem dela. Mantenha essa árvore só para você.
+   - **Uma pergunta por mensagem.** Escolha a decisão mais fundamental que ainda está em aberto, pergunte e encerre a mensagem. Espere a resposta antes de escrever a próxima pergunta. Cada resposta muda a árvore, então decida a próxima pergunta só depois de ler a resposta.
+   - Formato de cada mensagem:
 
-   O passo termina quando a fronteira estiver vazia e o usuário aprovar o plano de implementação.
+     ```
+     ❓ **Pergunta N: <título>**
+     <contexto curto do que você viu no código e a pergunta; opções numeradas quando houver>
+
+     💡 **Recomendo:** <sua recomendação e o motivo em uma linha>
+
+     Responda com a sua escolha, ou "ok" para seguir a recomendação.
+     ```
+   - Escreva a pergunta como mensagem de texto. A ferramenta de perguntas com opções fica só para a confirmação da seção 3.
+   - **Fatos** são trabalho seu: o que der para descobrir no código, descubra (com um subagente `explore`, se for longo) em vez de perguntar. **Decisões** são do usuário: cada decisão de design vira uma pergunta, mesmo quando o código sugere a resposta.
+   - A cada 5 perguntas, ou quando o usuário pedir, mostre um resumo curto das decisões tomadas até ali.
+
+   O passo termina quando todos os ramos da árvore tiverem sido percorridos, sem nada assumido em silêncio. Então mostre o plano de implementação completo e espere o usuário aprová-lo.
 2. **Issues:** carregue a skill `to-tickets` e publique em `issues/`. Se o repositório tiver `issues/README.md`, ele manda no formato (numeração, frontmatter, labels, `blocked_by`) e prevalece sobre o template da skill. O passo termina quando os arquivos estiverem escritos e o usuário tiver aprovado a quebra.
 3. **Implementação:** trabalhe a **fronteira**, ou seja, as issues abertas cujos bloqueadores já estão fechados (use o script de fronteira do repositório, se houver). Para cada issue, dispare um subagente `general` com **Sonnet**, um por issue:
    - O prompt leva o caminho da issue, a ordem de ler a issue e o mapa/spec que ela cita, as regras do `CLAUDE.md`, e a instrução de preencher o `assignee` ao começar.

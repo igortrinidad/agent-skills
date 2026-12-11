@@ -17,7 +17,7 @@ Requer Node.js 22.20 ou mais recente.
 npx skills add igortrinidad/agent-skills --skill workflow -g
 
 # 2. Dependências usadas pelo fluxo grande
-npx skills add mattpocock/skills --skill grilling --skill to-tickets --skill code-review --skill diagnosing-bugs -g
+npx skills add mattpocock/skills --skill to-tickets --skill code-review --skill diagnosing-bugs -g
 ```
 
 O instalador pergunta em quais agentes instalar (Claude Code, OpenCode etc.). Para instalar só no projeto atual, tire o `-g`.
@@ -70,7 +70,7 @@ Ou, em linguagem natural: *"Use a skill workflow: preciso refatorar o módulo de
 4. **Execução:**
    - **A e B:** um subagente com o modelo escolhido faz a tarefa, roda typecheck e testes e devolve um resumo. Não faz commit.
    - **C:**
-     1. **Plano:** um interrogatório com a skill `grilling` até você aprovar o plano de implementação.
+     1. **Plano:** um interrogatório com **uma pergunta por vez**, cada uma com uma recomendação. Responda com a sua escolha ou "ok" para seguir a recomendação. Termina quando você aprovar o plano de implementação.
      2. **Issues:** a skill `to-tickets` escreve uma issue por fatia em `issues/`, seguindo o `issues/README.md` do projeto se houver um.
      3. **Implementação:** um subagente Sonnet por issue desbloqueada, com **um commit por issue**.
      4. **Revisão:** um subagente Opus com a skill `code-review`. O que ele apontar como bloqueante volta para um Sonnet corrigir.
