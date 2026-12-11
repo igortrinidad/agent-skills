@@ -1,0 +1,103 @@
+# agent-skills
+
+Skills de agente que usamos no dia a dia de desenvolvimento. Elas funcionam no **Claude Code**, no **OpenCode**, no **Codex**, no **Cursor** e em outros agentes compatíveis com o padrão [Agent Skills](https://agentskills.io).
+
+## Skills
+
+| Skill | O que faz |
+| --- | --- |
+| [`workflow`](skills/workflow/SKILL.md) | Faz a triagem de uma tarefa de código. Lê o código, escolhe o fluxo e o modelo e conduz a execução: direto com Sonnet, direto com Opus ou plano → issues → implementação → revisão. |
+
+## Instalação
+
+Requer Node.js 22.20 ou mais recente.
+
+```bash
+# 1. A skill workflow (global, vale para todos os projetos)
+npx skills add igortrinidad/agent-skills --skill workflow -g
+
+# 2. Dependências usadas pelo fluxo grande
+npx skills add mattpocock/skills --skill grilling --skill to-tickets --skill code-review --skill diagnosing-bugs -g
+```
+
+O instalador pergunta em quais agentes instalar (Claude Code, OpenCode etc.). Para instalar só no projeto atual, tire o `-g`.
+
+Para conferir: `npx skills list -g`. Para atualizar: `npx skills update`.
+
+<details>
+<summary>Instalação manual (sem npx)</summary>
+
+Copie a pasta `skills/workflow` para o diretório de skills do seu agente:
+
+| Agente | Global | Projeto |
+| --- | --- | --- |
+| Claude Code | `~/.claude/skills/workflow/` | `.claude/skills/workflow/` |
+| OpenCode / Codex / outros | `~/.agents/skills/workflow/` | `.agents/skills/workflow/` |
+
+```bash
+git clone https://github.com/igortrinidad/agent-skills.git
+cp -r agent-skills/skills/workflow ~/.claude/skills/
+```
+
+Faça o mesmo com as dependências do [mattpocock/skills](https://github.com/mattpocock/skills).
+
+</details>
+
+## Usando a skill `workflow`
+
+### Como chamar
+
+Descreva a tarefa normalmente. O agente aciona a skill sozinho quando o pedido é implementar, corrigir, alterar ou refatorar algo. Para forçar o uso:
+
+```
+/workflow adicionar filtro por data na tela de requisições do admin
+```
+
+Ou, em linguagem natural: *"Use a skill workflow: preciso refatorar o módulo de cobrança para suportar várias moedas."*
+
+### O que acontece
+
+1. **Análise do código.** O agente lê `CLAUDE.md`/`AGENTS.md`, `issues/README.md` e as partes do código que o pedido toca. Ele levanta onde a mudança fica, que padrões já existem e quanto da base ela afeta.
+2. **Classificação** em um de três fluxos:
+
+   | Fluxo | Quando | Modelo |
+   | --- | --- | --- |
+   | **A. Direto** | Mudança mecânica e clara: bug localizado, ajuste, algo que segue um padrão existente | Sonnet 5.5 |
+   | **B. Direto com design** | Funcionalidade nova pequena, UI/UX, formato de API, modelagem | Opus 5.5 |
+   | **C. Plano → issues** | Requisitos em aberto, funcionalidade grande, refatoração grande, não cabe numa sessão | Opus 5.5 planeja, Sonnet 5.5 implementa, Opus 5.5 revisa |
+
+3. **Confirmação.** O agente mostra o fluxo, o modelo, o motivo (citando os arquivos que viu) e o próximo passo, e espera o seu ok. Você pode trocar o fluxo ou o modelo nessa hora.
+4. **Execução:**
+   - **A e B:** um subagente com o modelo escolhido faz a tarefa, roda typecheck e testes e devolve um resumo. Não faz commit.
+   - **C:**
+     1. **Plano:** um interrogatório com a skill `grilling` até você aprovar o plano de implementação.
+     2. **Issues:** a skill `to-tickets` escreve uma issue por fatia em `issues/`, seguindo o `issues/README.md` do projeto se houver um.
+     3. **Implementação:** um subagente Sonnet por issue desbloqueada, com **um commit por issue**.
+     4. **Revisão:** um subagente Opus com a skill `code-review`. O que ele apontar como bloqueante volta para um Sonnet corrigir.
+
+> O fluxo C conversa com você no plano e nas issues, então a sessão principal precisa estar em **Opus**. Se não estiver, a skill pede para você trocar.
+
+### Exemplos
+
+| Pedido | Fluxo provável |
+| --- | --- |
+| "O botão de salvar não desabilita durante o envio no formulário de clientes" | A, Sonnet |
+| "Trocar o texto do e-mail de boas-vindas" | A, Sonnet |
+| "Adicionar uma tela de configurações de notificação para o usuário" | B, Opus |
+| "Criar um endpoint para exportar relatório em CSV" | B, Opus |
+| "Sistema de assinaturas com planos, cobrança recorrente e painel" | C |
+| "Migrar a autenticação de sessão para JWT em todo o app" | C |
+
+### Convenções que a skill espera no projeto (opcionais)
+
+- **`CLAUDE.md` ou `AGENTS.md`:** as regras do repositório. São repassadas a todos os subagentes.
+- **`issues/README.md`:** o formato das issues locais (numeração, frontmatter, `blocked_by`, labels). Quando existe, prevalece sobre o template padrão da `to-tickets`.
+- **Script de fronteira** (por exemplo, `scripts/fronteira.py`): lista as issues abertas e desbloqueadas. Sem ele, o agente calcula a fronteira lendo o `blocked_by` das issues.
+
+## Modelos
+
+A skill usa **Claude Sonnet 5.5** e **Claude Opus 5.5**. No Claude Code, usa os aliases `sonnet`/`opus`. Em outros agentes, procura o ID exato do modelo no provedor da sessão. Para usar outros modelos, edite a tabela "Modelos" em [`skills/workflow/SKILL.md`](skills/workflow/SKILL.md).
+
+## Contribuindo
+
+Cada skill fica em `skills/<nome>/SKILL.md`. Abra um PR com a skill nova ou com a alteração e descreva no PR um caso real em que ela foi usada.
