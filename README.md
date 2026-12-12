@@ -70,9 +70,9 @@ Ou, em linguagem natural: *"Use a skill workflow: preciso refatorar o módulo de
 4. **Execução:**
    - **A e B:** um subagente com o modelo escolhido faz a tarefa, roda typecheck e testes e devolve um resumo. Não faz commit.
    - **C:**
-     1. **Plano (Opus):** um interrogatório com **uma pergunta por vez**, cada uma com uma recomendação. Responda com a sua escolha ou "ok" para seguir a recomendação. Termina quando você aprovar o plano de implementação.
-     2. **Issues (Opus):** a skill `to-tickets` propõe a quebra, você aprova e ela escreve uma issue por fatia em `issues/`, seguindo o `issues/README.md` do projeto se houver um.
-     3. **Implementação (Sonnet):** um subagente por issue desbloqueada, com **um commit por issue**.
+     1. **Plano (Opus):** um interrogatório com **uma pergunta por vez**, cada uma com uma recomendação. Responda com a sua escolha ou "ok" para seguir a recomendação. Depois da última resposta, o resto do fluxo roda sozinho.
+     2. **Issues (Opus):** a skill `to-tickets` escreve uma issue por fatia em `issues/`, seguindo o `issues/README.md` do projeto se houver um, e mostra a lista criada.
+     3. **Implementação (Sonnet), em paralelo:** um subagente para cada issue desbloqueada, todos ao mesmo tempo. Só uma dependência declarada (`blocked_by`) faz uma issue esperar. Quando um termina, as issues que ele desbloqueou saem na hora. Cada subagente roda só os testes da própria issue e faz **um commit por issue**. No fim, um subagente roda a suíte inteira e corrige o que quebrou na integração.
      4. **Revisão (Opus):** um subagente com a skill `code-review`. O que ele apontar como bloqueante volta para um Sonnet corrigir.
 
 > Você não precisa trocar o modelo da sessão. A sessão principal só orquestra: cada etapa roda num subagente com o modelo certo, e a sessão repassa as perguntas e respostas entre você e o subagente. As decisões e o plano ficam em `.workflow/<funcionalidade>/`, fora do git.
